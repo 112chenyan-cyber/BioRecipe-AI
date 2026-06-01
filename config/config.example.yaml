@@ -1,0 +1,87 @@
+# ============================================================
+# BioRecipe AI — Configuration Template
+# ============================================================
+# Copy this file to config/config.yaml and fill in your paths.
+# config.yaml is git-ignored so your local paths stay private.
+# ============================================================
+
+# ------ Column Mapping ------
+# Must match the exact column headers in your Excel file.
+columns:
+  dist:   "N"           # Nitrogen   column name
+  om:     "P"           # Phosphorus column name
+  alt:    "K"           # Potassium  column name
+  target: "Efficiency"
+
+# ------ Model Architecture ------
+model:
+  input_dim:   3
+  h_dim:       64
+  temperature: 0.5
+
+# ------ Training ------
+training:
+  epochs:               1501
+  lr:                   0.001
+  weight_decay:         1.0e-4
+  test_size:            0.2
+  random_state:         42
+  seed:                 42
+  grad_clip:            1.0
+  early_stop_patience:  20
+  early_stop_min_epoch: 1000
+
+# ------ Loss Weights ------
+# Design intent:
+#   Expert A (shallow) acts as a structural regulariser — it is always
+#   mixed into Expert B's output, preventing B from overfitting alone.
+#   balance + participation together ensure A never drops out of the mix.
+loss_weights:
+  fit:           1.0
+  physics:       0.2    # MUE monotonicity constraint
+  ortho:         0.3    # expert feature decorrelation
+  entropy:       0.2    # gate exploration (positive) / certainty (negative, late stage)
+  balance:       0.1    # pull gate mean toward 0.5 — never set to 0
+  participation: 0.2    # per-sample soft gate boundary [gate_low, gate_high]
+  economy:       0.05   # ROI regulariser (activates after epoch 1000)
+
+# ------ Gate Participation Boundary ------
+# gate is soft-clamped to [gate_low, gate_high] for every sample.
+# This guarantees Expert A contributes at least gate_low to every prediction.
+gate_low:  0.2
+gate_high: 0.8
+
+# ------ Nutrient Prices (cost per g/L) ------
+prices:
+  N: 0.02
+  P: 0.08
+  K: 0.05
+
+# ------ Optimization Search ------
+search:
+  steps_global:              60    # find_optimal_npk grid resolution
+  steps_roi:                 40    # get_economic_recipe grid resolution
+  min_efficiency_threshold:  60.0  # minimum efficiency to qualify for ROI ranking
+
+# ------ QC / Monte Carlo ------
+qc:
+  drift: 0.05    # ±5% perturbation for OAT sensitivity
+  n_sim: 1000    # number of correlated MC samples
+
+# ------ Paths (fill in your local paths) ------
+data:
+  path: "/path/to/your/microorganism_data.xlsx"
+
+outputs:
+  figures_dir:        "/path/to/your/outputs"
+  expert_diagnostic:  "1_expert_diagnostic.png"
+  npk_3d_space:       "2_npk_3d_space.png"
+  high_res_landscape: "3_high_res_landscape.png"
+  expert_opinions:    "4_expert_opinions.png"
+  qc_report:          "5_QC_Full_Report.png"
+
+logging:
+  log_dir:        "/path/to/your/logs"
+  level:          "INFO"     # DEBUG / INFO / WARNING
+  to_console:     true
+  train_interval: 100        # log every N epochs during training
